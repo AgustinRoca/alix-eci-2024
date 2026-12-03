@@ -1,10 +1,8 @@
 import pandas as pd
-import math
 
 def predict_valuacion_danios(row):
     valuacion = row['valuacion_fiscal']
     dnbr = row['dnbr_mean']
-    sep_ndvi = row['sep_ndvi_mean']
     ratio = row['ValorReclamo'] / valuacion
 
     index = dnbr
