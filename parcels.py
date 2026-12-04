@@ -9,7 +9,10 @@ from shapely.geometry import box
 
 def calculate_weighted_mean_pixel_value(tiff_path, geom):
     with rasterio.open(tiff_path) as tiff:
-        out_image, out_transform = mask(tiff, [geom], crop=True, all_touched=True)
+        # filled=False: pixels outside the parcel (and nodata pixels) are masked
+        # instead of being filled with 0, which is what mask() does when the TIFF
+        # has no nodata value.
+        out_image, out_transform = mask(tiff, [geom], crop=True, all_touched=True, filled=False)
         out_image = out_image[0]  # Assuming single band TIFF
         
         # Get pixel dimensions
@@ -22,8 +25,8 @@ def calculate_weighted_mean_pixel_value(tiff_path, geom):
         
         for row in range(out_image.shape[0]):
             for col in range(out_image.shape[1]):
-                pixel_value = out_image[row, col]
-                if pixel_value != tiff.nodata:
+                if not out_image.mask[row, col]:
+                    pixel_value = out_image.data[row, col]
                     # Calculate the pixel geometry
                     min_x = out_transform.c + col * out_transform.a
                     max_x = min_x + out_transform.a
@@ -48,21 +51,13 @@ def calculate_weighted_mean_pixel_value(tiff_path, geom):
 
 def calculate_min_max_pixel_value(tiff_path, geom):
     with rasterio.open(tiff_path) as tiff:
-        out_image, out_transform = mask(tiff, [geom], crop=True, all_touched=True)
-        out_image = out_image[0]  # Assuming single band TIFF
-        
-        # Initialize variables to calculate min and max
-        min_value = np.inf
-        max_value = -np.inf
-        
-        for row in range(out_image.shape[0]):
-            for col in range(out_image.shape[1]):
-                pixel_value = out_image[row, col]
-                if pixel_value != tiff.nodata:
-                    min_value = min(min_value, pixel_value)
-                    max_value = max(max_value, pixel_value)
-    
-    return min_value, max_value
+        # filled=False so the pixels outside the parcel don't count as 0 (see above)
+        out_image, _ = mask(tiff, [geom], crop=True, all_touched=True, filled=False)
+        values = out_image[0].compressed()  # Assuming single band TIFF; unmasked pixels only
+
+    if values.size == 0:
+        return np.nan, np.nan
+    return values.min(), values.max()
 
 def get_parcels_data(shapefile_path, tiff_paths):
     # Load shapefile

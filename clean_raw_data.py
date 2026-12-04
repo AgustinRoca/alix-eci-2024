@@ -3,6 +3,8 @@ import pandas as pd
 from parcels import get_parcels_data
 
 def get_parcel_id(row):
+    # Parcel number only: the locality after the '-' is wrong on 418 of the
+    # 1,047 claims, and the numbers are unique across San Roque and Santiago.
     return int(row['idParcela'].split('-')[0])
 
 def rename_columns(result):

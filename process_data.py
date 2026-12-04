@@ -48,12 +48,10 @@ def any_word_in_raw_text(words, text):
             return True
     return False
 
-def abogado(texto_reclamo):   
-    words = ['abogado', 'lic', 'estudio', 'legal', 'jurídico', 'legales']
-    for word in words:
-        if word in texto_reclamo.lower():
-            return True
-    return False
+def abogado(texto_reclamo):
+    # Whole words only: as substrings, 'lic' matched 'solicitamos' or 'públicos'.
+    words = ['abogado', 'abogados', 'lic', 'estudio', 'estudios', 'legal', 'legales', 'jurídico', 'jurídicos']
+    return any_word_in_clean_text(words, texto_reclamo)
 
 def formal(texto_reclamo):
     informal_raw_words = [ "Pa'", "pa'", "pa'l"]
@@ -73,7 +71,7 @@ def formal(texto_reclamo):
         'tujes', 
     ]
 
-    return (not any_word_in_clean_text(informal_words, texto_reclamo)) or (not any_word_in_raw_text(informal_raw_words, texto_reclamo))
+    return (not any_word_in_clean_text(informal_words, texto_reclamo)) and (not any_word_in_raw_text(informal_raw_words, texto_reclamo))
 
 def hollin(texto_reclamo):
     words = ['hollín']
@@ -214,7 +212,8 @@ def estructural(texto_reclamo):
 
 def main():
     df = pd.read_csv('data/clean_raw_data.csv')
-    df['direccion'] = df['TextoReclamo'].apply(get_direccion_from_texto_reclamo)    
+    # Only fill the missing addresses; the ones in the claims file are kept as they are.
+    df['direccion'] = df['direccion'].fillna(df['TextoReclamo'].apply(get_direccion_from_texto_reclamo))
     df['empresa'] = df['TextoReclamo'].apply(get_referred_company_name)
     df['reclamo_bajo'] = df['ValorReclamo'] / df['valuacion_fiscal'] < 1.3
     df['mejoras'] = df['valuacion_mejoras'] > 0
